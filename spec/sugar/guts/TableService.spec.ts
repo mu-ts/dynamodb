@@ -2,6 +2,18 @@ import { expect } from 'chai'
 import { describe, it } from 'mocha'
 
 import { TableService } from '../../../src/sugar/guts/TableService'  // Adjust the import path
+import { table } from '../../../src/decorators/table'
+import { partitionKey } from '../../../src/decorators/partitionKey'
+import { sortKey } from '../../../src/decorators/sortKey'
+
+@table('MockTable')
+class MockRecord {
+  @partitionKey
+  partition?: string
+
+  @sortKey
+  sort?: string
+}
 
 describe('TableService', () => {
   it('should return table name when a string is provided', () => {
@@ -9,29 +21,15 @@ describe('TableService', () => {
     expect(result).to.equal('TableName')
   })
 
-  it('should return table name from object metadata', () => {
-    const mockInstance = {
-      constructor: {
-        'mu-ts/dynamodb': {
-          table: 'MockTable'
-        }
-      }
-    }
-    const result = TableService.getName(mockInstance)
+  it('should return table name from the decorated class', () => {
+    const result = TableService.getName(new MockRecord())
     expect(result).to.equal('MockTable')
   })
 
   it('should return keyOf for given instance', () => {
-    const mockInstance = {
-      constructor: {
-        'mu-ts/dynamodb': {
-          partitionKey: 'partition',
-          sortKey: 'sort'
-        }
-      },
-      partition: 'partitionValue',
-      sort: 'sortValue'
-    }
+    const mockInstance = new MockRecord()
+    mockInstance.partition = 'partitionValue'
+    mockInstance.sort = 'sortValue'
 
     const result = TableService.keyOf(mockInstance)
     expect(result).to.deep.equal({
@@ -41,15 +39,8 @@ describe('TableService', () => {
   })
 
   it('should return only partition key if sort key is not present', () => {
-    const mockInstance = {
-      constructor: {
-        'mu-ts/dynamodb': {
-          partitionKey: 'partition',
-          sortKey: 'sort'
-        }
-      },
-      partition: 'partitionValue'
-    }
+    const mockInstance = new MockRecord()
+    mockInstance.partition = 'partitionValue'
 
     const result = TableService.keyOf(mockInstance)
     expect(result).to.deep.equal({
